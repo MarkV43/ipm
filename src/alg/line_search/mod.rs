@@ -1,6 +1,6 @@
 use std::fmt::Debug;
 
-use nalgebra::{Dyn, Storage, Vector};
+use nalgebra::{ComplexField, Dyn, Storage, Vector};
 use num_traits::{FromPrimitive, NumAssign};
 
 use crate::ConvexConstraints;
@@ -21,7 +21,13 @@ pub trait LineSearch {
     ) -> P::F
     where
         P: ConvexConstraints<F = Self::F>, // Note: We need CostFunction, not just PrimalDual
-        P::F: FromPrimitive + NumAssign + PartialOrd + Debug + Copy + 'static,
+        P::F: FromPrimitive
+            + NumAssign
+            + PartialOrd
+            + Debug
+            + Copy
+            + ComplexField<RealField = P::F>
+            + 'static,
         S1: Storage<P::F, Dyn> + Debug,
         S2: Storage<P::F, Dyn> + Debug;
 }

@@ -150,7 +150,7 @@ where
             let ci_sq = ci * ci;
 
             *out -= h * ci;
-            out.ger(ci_sq, g, g, -P::F::one());
+            out.ger(ci_sq, g, g, P::F::one());
         }
 
         let m_size = self.problem.matrix_constraint_size();
@@ -165,7 +165,7 @@ where
         let mut out_p = out.view_range_mut(p_range.clone(), p_range);
 
         if out_p.nrows() == kron.nrows() {
-            out_p -= kron;
+            out_p += kron;
         } else {
             panic!("Hessian dimension mismatch: Is your param vector just the matrix P?");
         }
@@ -322,7 +322,8 @@ impl<F: Scalar, D: DescentMethod<F = F>> InteriorPointMethod for BarrierMethod<F
             const_hess_buffer: vec![DMatrix::zeros(nvar, nvar); nconstr],
         };
 
-        let nconstr = P::F::from_usize(nconstr).unwrap();
+        // A k x k matrix constraint contributes k to the duality gap.
+        let nconstr = P::F::from_usize(nconstr + barrier.problem.matrix_constraint_size()).unwrap();
 
         let mut x = x0.clone_owned();
 

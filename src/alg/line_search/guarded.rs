@@ -1,4 +1,4 @@
-use nalgebra::{Dyn, Storage, Vector};
+use nalgebra::{ComplexField, DMatrix, Dyn, Storage, Vector};
 use num_traits::{Float, FromPrimitive, NumAssign};
 use std::fmt::Debug;
 
@@ -39,7 +39,13 @@ impl<F> LineSearch for GuardedLineSearch<F> {
     ) -> F
     where
         P: ConvexConstraints<F = F>, // Note: We need CostFunction, not just PrimalDual
-        F: FromPrimitive + NumAssign + PartialOrd + Debug + Copy + 'static,
+        F: FromPrimitive
+            + NumAssign
+            + PartialOrd
+            + Debug
+            + Copy
+            + ComplexField<RealField = F>
+            + 'static,
         S1: Storage<F, Dyn> + Debug,
         S2: Storage<F, Dyn> + Debug,
     {
@@ -62,7 +68,14 @@ impl<F> LineSearch for GuardedLineSearch<F> {
             // 1. Feasibility Check (Strict)
             problem.convex_constraints(&x_candidate, &mut constraints);
             // In Barrier, we must stay strictly feasible ( < 0 )
-            let is_feasible = constraints.iter().all(|&c| c < margin);
+            let mut is_feasible = constraints.iter().all(|&c| c < margin);
+
+            let m_size = problem.matrix_constraint_size();
+            if is_feasible && m_size > 0 {
+                let mut matrix = DMatrix::zeros(m_size, m_size);
+                problem.matrix_constraints(&x_candidate, &mut matrix);
+                is_feasible = matrix.cholesky().is_some();
+            }
 
             if is_feasible {
                 let mut new_cost = P::F::zero();
@@ -78,10 +91,10 @@ impl<F> LineSearch for GuardedLineSearch<F> {
 
             t *= beta;
 
-            assert!(
-                t > P::F::from_f64(1e-16).unwrap(),
-                "Line search in invalid direction"
-            );
+            // No acceptable step left: we are as close as the precision allows.
+            if t <= P::F::from_f64(1e-16).unwrap() {
+                return P::F::zero();
+            }
         }
     }
 }

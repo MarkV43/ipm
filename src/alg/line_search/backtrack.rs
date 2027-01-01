@@ -1,4 +1,4 @@
-use nalgebra::{DVector, Dyn, Storage, Vector};
+use nalgebra::{ComplexField, DVector, Dyn, Storage, Vector};
 use num_traits::{Float, FromPrimitive, NumAssign};
 use std::fmt::Debug;
 
@@ -39,7 +39,13 @@ impl<F> LineSearch for BacktrackingLineSearch<F> {
     ) -> F
     where
         P: ConvexConstraints<F = F>, // Note: We need CostFunction, not just PrimalDual
-        F: FromPrimitive + NumAssign + PartialOrd + Debug + Copy + 'static,
+        F: FromPrimitive
+            + NumAssign
+            + PartialOrd
+            + Debug
+            + Copy
+            + ComplexField<RealField = F>
+            + 'static,
         S1: Storage<F, Dyn> + Debug,
         S2: Storage<F, Dyn> + Debug,
     {

@@ -142,7 +142,8 @@ impl<F: Scalar, L: LineSearch<F = F>> DescentMethod for NewtonsMethod<F, L> {
 
             assert!(residual.is_finite());
 
-            if residual <= tol2
+            if t == P::F::zero()
+                || residual <= tol2
                 || its >= self.min_its && dxv.norm_squared() < tol2
                 || its > self.max_its
             {
